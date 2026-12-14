@@ -39,6 +39,10 @@ function M.render()
     table.insert(meta, { type = "sep" })
   end
 
+  -- ".." entry to navigate up to the parent directory.
+  table.insert(lines, cfg.icons.folder_closed .. " ..")
+  table.insert(meta, { type = "parent" })
+
   local offset = #lines
   for _, l in ipairs(tree_lines) do
     table.insert(lines, l)
@@ -167,6 +171,25 @@ function M.on_enter()
     M.open_file(m.path)
   elseif m.type == "buf" then
     M.jump_to_buffer(m.num)
+  elseif m.type == "parent" then
+    if tree.go_up(state) then
+      M.render()
+    end
+  end
+end
+
+--- Shift+Enter: make the folder under the cursor the new root (like `:cd`).
+function M.on_shift_enter()
+  local line = vim.api.nvim_win_get_cursor(0)[1]
+  local m = state.meta[line]
+  if not m then
+    return
+  end
+  if m.type == "dir" then
+    tree.go_into(state, m.path)
+    M.render()
+  elseif m.type == "file" then
+    M.open_file(m.path)
   end
 end
 
@@ -174,6 +197,9 @@ local function set_keymaps()
   local opts = { buffer = state.bufnr, nowait = true, silent = true }
   vim.keymap.set("n", "<CR>", function()
     M.on_enter()
+  end, opts)
+  vim.keymap.set("n", "<S-CR>", function()
+    M.on_shift_enter()
   end, opts)
   vim.keymap.set("n", "q", function()
     require("vimfiler").close()

@@ -44,6 +44,8 @@ vim.keymap.set("n", "-", function() require("vimfiler").toggle() end, { desc = "
 |-----|--------|
 | `-` | Toggle the sidebar |
 | `<Enter>` | Toggle folder / open file / jump to buffer |
+| `<S-Enter>` | Make the folder under the cursor the new root (cd into it) |
+| `..` (then `<Enter>`) | Navigate up to the parent directory |
 | `Up` / `Down` (or `j` / `k`) | Navigate |
 | `1`–`9` | Jump to buffer N (while the sidebar is focused) |
 | `R` | Re-scan the tree |

@@ -189,6 +189,32 @@ function M.invalidate(state)
   state.tree = nil
 end
 
+--- Change the tree root to its parent directory.
+---@param state vimfiler.State
+---@return boolean true if the root changed
+function M.go_up(state)
+  local root = M.get_root(state)
+  local parent = vim.fn.fnamemodify(root, ":h")
+  if parent == "" or parent == root then
+    return false
+  end
+  state.root = parent
+  state.files = nil
+  state.tree = nil
+  state.expanded = {}
+  return true
+end
+
+--- Change the tree root to the given directory (like `:cd`).
+---@param state vimfiler.State
+---@param dir string absolute directory path
+function M.go_into(state, dir)
+  state.root = dir
+  state.files = nil
+  state.tree = nil
+  state.expanded = {}
+end
+
 ---@param state vimfiler.State
 ---@return table root node
 function M.get_tree(state)
@@ -272,7 +298,7 @@ function M.apply_highlights(bufnr, ns, meta, active_buf)
       if m.type == "buf_path" then
         vim.api.nvim_buf_add_highlight(bufnr, ns, "VimfilerPath", i - 1, 0, -1)
       end
-    elseif m.type == "dir" then
+    elseif m.type == "dir" or m.type == "parent" then
       vim.api.nvim_buf_add_highlight(bufnr, ns, "Directory", i - 1, 0, -1)
     end
   end
