@@ -22,6 +22,14 @@ M.visible = nil
 M.meta = {}
 M.path_to_line = {}
 
+--- Navigation anchors (entry primary lines) for the current render.
+M.anchors = {}
+M.anchor_index = {}
+M.line_to_anchor = {}
+
+--- Namespace for the cursor-entry highlight.
+M.cursor_ns = nil
+
 ---@param path string
 function M.toggle_expanded(path)
   if M.expanded[path] then

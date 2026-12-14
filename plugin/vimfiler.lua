@@ -11,6 +11,8 @@ local function define_highlights()
   vim.api.nvim_set_hl(0, "VimfilerPath", { link = "Comment", default = true })
   -- Subtle background for the active buffer entry. Override to taste.
   vim.api.nvim_set_hl(0, "VimfilerActive", { bg = "#2b2b2b", default = true })
+  -- Background for the entry under the cursor (spans both lines of a buffer).
+  vim.api.nvim_set_hl(0, "VimfilerSelect", { bg = "#3d3d3d", default = true })
 end
 
 define_highlights()

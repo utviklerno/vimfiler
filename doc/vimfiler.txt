@@ -61,10 +61,13 @@ Call |vimfiler.setup()| to override defaults:
 <Enter>		Toggle folder / open file / jump to buffer
 <S-Enter>	Make the folder under the cursor the new root (like `:cd`)
 ..		Navigate up to the parent directory
-q		Close the sidebar
-R		Re-scan the tree
+j / k, <Up> / <Down>
+		Move between entries. Buffers move two lines at a time and
+		both their lines (name + path) are highlighted.
 h / H		Toggle showing hidden (dot) files
+R		Re-scan the tree
 1-9		Jump to buffer N (while the sidebar is focused)
+q		Close the sidebar
 
 Global keymaps (set by |vimfiler.setup()|):
 

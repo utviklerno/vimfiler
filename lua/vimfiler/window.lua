@@ -18,6 +18,79 @@ local function get_target_win()
   return 0
 end
 
+--- Build navigation anchors (the "primary" line of each selectable entry).
+--- Buffers get one anchor on their name line; tree entries and ".." one each.
+local function build_anchors(meta)
+  local anchors, anchor_index, line_to_anchor = {}, {}, {}
+  local prev_buf_line = nil
+  for i, m in ipairs(meta) do
+    if m.type == "buf" then
+      table.insert(anchors, i)
+      anchor_index[i] = #anchors
+      line_to_anchor[i] = i
+      prev_buf_line = i
+    elseif m.type == "buf_path" then
+      line_to_anchor[i] = prev_buf_line
+    elseif m.type == "parent" or m.type == "dir" or m.type == "file" then
+      table.insert(anchors, i)
+      anchor_index[i] = #anchors
+      line_to_anchor[i] = i
+    end
+  end
+  state.anchors = anchors
+  state.anchor_index = anchor_index
+  state.line_to_anchor = line_to_anchor
+end
+
+--- Highlight the entry under the cursor (both lines for a buffer entry).
+function M.update_cursor_highlight()
+  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
+    return
+  end
+  if not state.cursor_ns then
+    return
+  end
+  vim.api.nvim_buf_clear_namespace(state.bufnr, state.cursor_ns, 0, -1)
+  local line = vim.api.nvim_win_get_cursor(state.winid)[1]
+  local m = state.meta[line]
+  if not m then
+    return
+  end
+  local first, last = line, line
+  if m.type == "buf" then
+    last = line + 1
+  elseif m.type == "buf_path" then
+    first = line - 1
+  end
+  for l = first, last do
+    local text = vim.api.nvim_buf_get_lines(state.bufnr, l - 1, l, false)[1] or ""
+    vim.api.nvim_buf_set_extmark(state.bufnr, state.cursor_ns, l - 1, 0, {
+      end_col = #text,
+      hl_group = "VimfilerSelect",
+      priority = 10,
+    })
+  end
+end
+
+--- Move the cursor to the next (dir=1) or previous (dir=-1) entry.
+function M.move(dir)
+  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
+    return
+  end
+  local line = vim.api.nvim_win_get_cursor(state.winid)[1]
+  local anchor = state.line_to_anchor[line]
+  if anchor then
+    local idx = state.anchor_index[anchor]
+    local target = state.anchors[idx + dir]
+    if target then
+      vim.api.nvim_win_set_cursor(state.winid, { target, 0 })
+    end
+  else
+    vim.api.nvim_win_set_cursor(state.winid, { line + dir, 0 })
+  end
+  M.update_cursor_highlight()
+end
+
 function M.render()
   if not state.bufnr or not vim.api.nvim_buf_is_valid(state.bufnr) then
     return
@@ -56,6 +129,7 @@ function M.render()
   for path, line in pairs(path_to_line) do
     state.path_to_line[path] = line + offset
   end
+  build_anchors(meta)
 
   -- Pad lines to the window width so full-width highlights (the active buffer
   -- background) stretch to the edge rather than stopping at the text.
@@ -82,6 +156,7 @@ function M.render()
   if state.winid and vim.api.nvim_win_is_valid(state.winid) then
     vim.api.nvim_win_set_cursor(state.winid, { target, 0 })
   end
+  M.update_cursor_highlight()
 end
 
 function M.open_file(path)
@@ -166,10 +241,11 @@ function M.on_enter()
     local newline = state.path_to_line[m.path]
     if newline then
       vim.api.nvim_win_set_cursor(0, { newline, 0 })
+      M.update_cursor_highlight()
     end
   elseif m.type == "file" then
     M.open_file(m.path)
-  elseif m.type == "buf" then
+  elseif m.type == "buf" or m.type == "buf_path" then
     M.jump_to_buffer(m.num)
   elseif m.type == "parent" then
     if tree.go_up(state) then
@@ -213,6 +289,16 @@ local function set_keymaps()
   vim.keymap.set("n", "H", function()
     require("vimfiler").toggle_hidden()
   end, opts)
+  for _, key in ipairs({ "j", "<Down>" }) do
+    vim.keymap.set("n", key, function()
+      M.move(1)
+    end, opts)
+  end
+  for _, key in ipairs({ "k", "<Up>" }) do
+    vim.keymap.set("n", key, function()
+      M.move(-1)
+    end, opts)
+  end
   for i = 1, 9 do
     vim.keymap.set("n", tostring(i), function()
       M.jump_to_buffer(i)
@@ -223,6 +309,7 @@ end
 function M.open()
   local cfg = config.get()
   state.ns = vim.api.nvim_create_namespace("vimfiler")
+  state.cursor_ns = vim.api.nvim_create_namespace("vimfiler_cursor")
 
   local target_path = vim.api.nvim_buf_get_name(0)
 
@@ -234,6 +321,12 @@ function M.open()
     vim.bo[state.bufnr].swapfile = false
     vim.bo[state.bufnr].modifiable = false
     vim.bo[state.bufnr].filetype = "vimfiler"
+    vim.api.nvim_create_autocmd("CursorMoved", {
+      buffer = state.bufnr,
+      callback = function()
+        M.update_cursor_highlight()
+      end,
+    })
   end
 
   state.prev_win = vim.api.nvim_get_current_win()
@@ -248,7 +341,7 @@ function M.open()
 
   vim.wo[state.winid].number = false
   vim.wo[state.winid].relativenumber = false
-  vim.wo[state.winid].cursorline = true
+  vim.wo[state.winid].cursorline = false
   vim.wo[state.winid].signcolumn = "no"
   vim.wo[state.winid].foldcolumn = "0"
   vim.wo[state.winid].winfixwidth = true
