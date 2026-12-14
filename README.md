@@ -30,6 +30,8 @@ require("vimfiler").setup({
   show_hidden = false,
   respect_gitignore = true,
   max_buffer_jumps = 9,
+  buffer_jump_prefix = "<leader>", -- global prefix for buffer jumps
+  buffer_focus_key = "<leader>b",  -- focus the buffer list
 })
 
 -- Toggle the sidebar
@@ -43,9 +45,16 @@ vim.keymap.set("n", "-", function() require("vimfiler").toggle() end, { desc = "
 | `-` | Toggle the sidebar |
 | `<Enter>` | Toggle folder / open file / jump to buffer |
 | `Up` / `Down` (or `j` / `k`) | Navigate |
-| `1`–`9` | Jump to buffer N |
+| `1`–`9` | Jump to buffer N (while the sidebar is focused) |
 | `R` | Re-scan the tree |
 | `q` | Close the sidebar |
+
+Global keymaps (set by `setup()`):
+
+| Key | Action |
+|-----|--------|
+| `<leader>1`–`<leader>9` | Jump to buffer N from anywhere |
+| `<leader>b` | Open/focus the sidebar and move to the buffer list |
 
 ## Commands
 

@@ -83,12 +83,26 @@ function M.jump_to_buffer(num)
   if not b then
     return
   end
-  local win = get_target_win()
-  if win == 0 then
-    return
+  if state.winid and vim.api.nvim_win_is_valid(state.winid) then
+    -- Sidebar is open: open the buffer in the editor window.
+    local win = get_target_win()
+    if win == 0 then
+      return
+    end
+    vim.api.nvim_set_current_win(win)
+    vim.api.nvim_win_set_buf(win, b.bufnr)
+  else
+    -- Sidebar is closed: switch the current buffer directly.
+    vim.api.nvim_set_current_buf(b.bufnr)
   end
-  vim.api.nvim_set_current_win(win)
-  vim.api.nvim_win_set_buf(win, b.bufnr)
+end
+
+function M.focus_buffers()
+  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
+    M.open()
+  end
+  vim.api.nvim_set_current_win(state.winid)
+  vim.api.nvim_win_set_cursor(state.winid, { 1, 0 })
 end
 
 function M.on_enter()

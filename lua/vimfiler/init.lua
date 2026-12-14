@@ -12,7 +12,25 @@ M.config = config
 ---@param opts? vimfiler.Config
 function M.setup(opts)
   config.setup(opts)
+  M.set_buffer_keymaps()
   return M
+end
+
+--- Create the global buffer jump / focus keymaps (from config).
+function M.set_buffer_keymaps()
+  local cfg = config.get()
+  if cfg.buffer_jump_prefix and cfg.buffer_jump_prefix ~= "" then
+    for i = 1, cfg.max_buffer_jumps do
+      vim.keymap.set("n", cfg.buffer_jump_prefix .. i, function()
+        window.jump_to_buffer(i)
+      end, { desc = "Jump to buffer " .. i })
+    end
+  end
+  if cfg.buffer_focus_key and cfg.buffer_focus_key ~= "" then
+    vim.keymap.set("n", cfg.buffer_focus_key, function()
+      M.focus_buffers()
+    end, { desc = "Focus vimfiler buffer list" })
+  end
 end
 
 --- Toggle the sidebar.
@@ -64,6 +82,11 @@ end
 ---@param i integer
 function M.jump_to_buffer(i)
   window.jump_to_buffer(i)
+end
+
+--- Open the sidebar (if needed) and focus the buffer list.
+function M.focus_buffers()
+  window.focus_buffers()
 end
 
 return M
