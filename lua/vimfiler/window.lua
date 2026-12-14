@@ -53,6 +53,18 @@ function M.render()
     state.path_to_line[path] = line + offset
   end
 
+  -- Pad lines to the window width so full-width highlights (the active buffer
+  -- background) stretch to the edge rather than stopping at the text.
+  local width = (state.winid and vim.api.nvim_win_is_valid(state.winid))
+      and vim.api.nvim_win_get_width(state.winid)
+    or cfg.width
+  for i, l in ipairs(lines) do
+    local w = vim.fn.strdisplaywidth(l)
+    if w < width then
+      lines[i] = l .. string.rep(" ", width - w)
+    end
+  end
+
   vim.bo[state.bufnr].modifiable = true
   vim.api.nvim_buf_set_lines(state.bufnr, 0, -1, false, lines)
   vim.bo[state.bufnr].modifiable = false
@@ -208,6 +220,7 @@ function M.open()
   vim.wo[state.winid].signcolumn = "no"
   vim.wo[state.winid].foldcolumn = "0"
   vim.wo[state.winid].winfixwidth = true
+  vim.wo[state.winid].list = false
 
   set_keymaps()
   M.render()
