@@ -1,0 +1,69 @@
+local M = {}
+
+local config = require("vimfiler.config")
+local state = require("vimfiler.state")
+local tree = require("vimfiler.tree")
+local window = require("vimfiler.window")
+
+---@type vimfiler.Config
+M.config = config
+
+--- Configure the plugin. Must be called before opening (or rely on defaults).
+---@param opts? vimfiler.Config
+function M.setup(opts)
+  config.setup(opts)
+  return M
+end
+
+--- Toggle the sidebar.
+function M.toggle()
+  if state.winid and vim.api.nvim_win_is_valid(state.winid) then
+    M.close()
+  else
+    M.open()
+  end
+end
+
+--- Open the sidebar.
+function M.open()
+  window.open()
+end
+
+--- Close the sidebar.
+function M.close()
+  window.close()
+end
+
+--- Re-scan the tree (root, files, structure) and re-render.
+function M.invalidate()
+  tree.invalidate(state)
+  if state.winid and vim.api.nvim_win_is_valid(state.winid) then
+    window.render()
+  end
+end
+
+--- Reveal the current buffer's file in the tree (called from BufEnter).
+function M.reveal_current()
+  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
+    return
+  end
+  local bufnr = vim.api.nvim_get_current_buf()
+  if bufnr == state.bufnr then
+    return
+  end
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path == "" then
+    return
+  end
+  local root = tree.get_root(state)
+  tree.reveal(state, root, path)
+  window.render()
+end
+
+--- Jump to the i-th open buffer.
+---@param i integer
+function M.jump_to_buffer(i)
+  window.jump_to_buffer(i)
+end
+
+return M

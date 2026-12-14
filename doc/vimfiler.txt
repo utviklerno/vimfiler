@@ -1,0 +1,65 @@
+*vimfiler.txt*	File explorer + buffer list for Neovim
+
+==============================================================================
+CONTENTS						*vimfiler-contents*
+
+  1. Intro						|vimfiler|
+  2. Usage						|vimfiler-usage|
+  3. Commands					|vimfiler-commands|
+  4. Configuration				|vimfiler-config|
+  5. Default keymaps				|vimfiler-keymaps|
+
+==============================================================================
+1. INTRO							*vimfiler*
+
+vimfiler is a small Neovim plugin that shows the current directory as a
+collapsible folder tree, with a flat list of open buffers above it.
+
+==============================================================================
+2. USAGE							*vimfiler-usage*
+
+Use the command |:Vimfiler| (or bind a key to `require("vimfiler").toggle()`)
+to open the sidebar. Folders are collapsed by default; press <Enter> to
+toggle a folder, and <Enter> on a file to open it. <Up>/<Down> (and j/k)
+navigate.
+
+The "Open Buffers" section lists every listed buffer as two lines: the file
+name on the first line and the (dimmed) path on the second. Buffers 1-9 can
+be jumped to by pressing their number while the sidebar is focused.
+
+When you open a file (for example from a dashboard), vimfiler reveals that
+file in the tree and expands its ancestor folders automatically.
+
+==============================================================================
+3. COMMANDS						*vimfiler-commands*
+
+:Vimfiler		Toggle the sidebar.
+:VimfilerOpen		Open the sidebar.
+:VimfilerClose		Close the sidebar.
+
+==============================================================================
+4. CONFIGURATION					*vimfiler-config*
+
+Call |vimfiler.setup()| to override defaults:
+
+>
+  require("vimfiler").setup({
+    width = 30,             -- sidebar width in columns
+    position = "left",      -- "left" | "right"
+    root = "git",           -- "git" (project root) | "cwd"
+    show_hidden = false,    -- show dotfiles
+    respect_gitignore = true,
+    max_buffer_jumps = 9,   -- buffers 1..N get a number shortcut
+  })
+<
+
+==============================================================================
+5. DEFAULT KEYMAPS					*vimfiler-keymaps*
+
+<Enter>		Toggle folder / open file / jump to buffer
+q		Close the sidebar
+R		Re-scan the tree
+1-9		Jump to buffer N
+
+==============================================================================
+vim:tw=78:ts=8:noet:ft=help:norl:

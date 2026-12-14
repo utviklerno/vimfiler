@@ -1,0 +1,60 @@
+# vimfiler
+
+A small Neovim plugin that shows your current directory as a collapsible
+folder tree, with a flat list of open buffers above it.
+
+Built for Neovim's native `vim.pack.add` plugin system (0.11+).
+
+## Features
+
+- **File tree** of the git project root (or `:pwd`), folders collapsed by
+  default.
+- **Open buffers** listed flat above the tree — filename on the first line,
+  dimmed path on the second, with number shortcuts (`1`–`9`) to jump.
+- **Reveal on open** — when you open a file (e.g. from a dashboard), the tree
+  expands to and highlights it.
+- Plain-text arrows, no font dependency.
+
+## Setup
+
+```lua
+vim.pack.add({
+  { src = "https://github.com/utviklerno/vimfiler" },
+})
+
+-- Optional configuration (all values shown are the defaults)
+require("vimfiler").setup({
+  width = 30,
+  position = "left",   -- "left" | "right"
+  root = "git",        -- "git" | "cwd"
+  show_hidden = false,
+  respect_gitignore = true,
+  max_buffer_jumps = 9,
+})
+
+-- Toggle the sidebar
+vim.keymap.set("n", "-", function() require("vimfiler").toggle() end, { desc = "Toggle vimfiler" })
+```
+
+## Usage
+
+| Key | Action |
+|-----|--------|
+| `-` | Toggle the sidebar |
+| `<Enter>` | Toggle folder / open file / jump to buffer |
+| `Up` / `Down` (or `j` / `k`) | Navigate |
+| `1`–`9` | Jump to buffer N |
+| `R` | Re-scan the tree |
+| `q` | Close the sidebar |
+
+## Commands
+
+- `:Vimfiler` — toggle
+- `:VimfilerOpen` — open
+- `:VimfilerClose` — close
+
+See `:help vimfiler` for details.
+
+## License
+
+MIT
