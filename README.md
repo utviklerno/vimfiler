@@ -55,6 +55,8 @@ Global keymaps (set by `setup()`):
 |-----|--------|
 | `<leader>1`–`<leader>9` | Jump to buffer N from anywhere |
 | `<leader>b` | Toggle focus between the sidebar and the editor |
+| `<leader><Left>` | Focus the sidebar |
+| `<leader><Right>` | Focus the editor |
 
 The active buffer is highlighted in the buffer list with a subtle dark
 background (`VimfilerActive` highlight group). Override it to taste:

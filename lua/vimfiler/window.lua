@@ -117,6 +117,27 @@ function M.focus_buffers()
   end
 end
 
+--- Open (if needed) and focus the sidebar.
+function M.focus_sidebar()
+  local is_open = state.winid and vim.api.nvim_win_is_valid(state.winid)
+  if not is_open then
+    M.open()
+  else
+    vim.api.nvim_set_current_win(state.winid)
+  end
+end
+
+--- Focus the editor window (the window the sidebar split from).
+function M.focus_editor()
+  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
+    return
+  end
+  local win = get_target_win()
+  if win ~= 0 then
+    vim.api.nvim_set_current_win(win)
+  end
+end
+
 function M.on_enter()
   local line = vim.api.nvim_win_get_cursor(0)[1]
   local m = state.meta[line]

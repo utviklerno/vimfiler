@@ -68,6 +68,8 @@ Global keymaps (set by |vimfiler.setup()|):
 <Leader>1-9	Jump to buffer N from anywhere
 <Leader>b	Toggle focus between the sidebar and the editor (opening the
 		sidebar and placing the cursor on the buffer list first)
+<Leader><Left>	Focus the sidebar
+<Leader><Right>	Focus the editor
 
 The active buffer is highlighted in the "Open Buffers" section using the
 |hl-VimfilerActive| group (a subtle dark background by default).

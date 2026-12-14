@@ -31,6 +31,16 @@ function M.set_buffer_keymaps()
       M.focus_buffers()
     end, { desc = "Focus vimfiler buffer list" })
   end
+  if cfg.focus_sidebar_key and cfg.focus_sidebar_key ~= "" then
+    vim.keymap.set("n", cfg.focus_sidebar_key, function()
+      M.focus_sidebar()
+    end, { desc = "Focus vimfiler sidebar" })
+  end
+  if cfg.focus_editor_key and cfg.focus_editor_key ~= "" then
+    vim.keymap.set("n", cfg.focus_editor_key, function()
+      M.focus_editor()
+    end, { desc = "Focus editor" })
+  end
 end
 
 --- Toggle the sidebar.
@@ -87,6 +97,16 @@ end
 --- Open the sidebar (if needed) and focus the buffer list.
 function M.focus_buffers()
   window.focus_buffers()
+end
+
+--- Open (if needed) and focus the sidebar.
+function M.focus_sidebar()
+  window.focus_sidebar()
+end
+
+--- Focus the editor window.
+function M.focus_editor()
+  window.focus_editor()
 end
 
 return M
