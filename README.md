@@ -54,7 +54,14 @@ Global keymaps (set by `setup()`):
 | Key | Action |
 |-----|--------|
 | `<leader>1`–`<leader>9` | Jump to buffer N from anywhere |
-| `<leader>b` | Open/focus the sidebar and move to the buffer list |
+| `<leader>b` | Toggle focus between the sidebar and the editor |
+
+The active buffer is highlighted in the buffer list with a subtle dark
+background (`VimfilerActive` highlight group). Override it to taste:
+
+```lua
+vim.api.nvim_set_hl(0, "VimfilerActive", { bg = "#2b2b2b" })
+```
 
 ## Commands
 

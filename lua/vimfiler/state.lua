@@ -11,6 +11,8 @@ M.ns = nil
 M.expanded = {}
 --- Absolute path of the file to reveal/highlight.
 M.current_file = nil
+--- The buffer currently active in the editor window (for the highlight).
+M.active_buf = nil
 
 --- Cached scan results (invalidated on `:cd` / refresh).
 M.root = nil

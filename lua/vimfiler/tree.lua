@@ -261,10 +261,17 @@ end
 ---@param bufnr integer
 ---@param ns integer
 ---@param meta table
-function M.apply_highlights(bufnr, ns, meta)
+---@param active_buf integer?
+function M.apply_highlights(bufnr, ns, meta, active_buf)
+  vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
   for i, m in ipairs(meta) do
-    if m.type == "buf_path" then
-      vim.api.nvim_buf_add_highlight(bufnr, ns, "VimfilerPath", i - 1, 0, -1)
+    if m.type == "buf" or m.type == "buf_path" then
+      if m.bufnr == active_buf then
+        vim.api.nvim_buf_add_highlight(bufnr, ns, "VimfilerActive", i - 1, 0, -1)
+      end
+      if m.type == "buf_path" then
+        vim.api.nvim_buf_add_highlight(bufnr, ns, "VimfilerPath", i - 1, 0, -1)
+      end
     elseif m.type == "dir" then
       vim.api.nvim_buf_add_highlight(bufnr, ns, "Directory", i - 1, 0, -1)
     end

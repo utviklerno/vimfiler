@@ -57,7 +57,7 @@ function M.render()
   vim.api.nvim_buf_set_lines(state.bufnr, 0, -1, false, lines)
   vim.bo[state.bufnr].modifiable = false
 
-  tree.apply_highlights(state.bufnr, state.ns, meta)
+  tree.apply_highlights(state.bufnr, state.ns, meta, state.active_buf)
 
   local target = 1
   if state.current_file and state.path_to_line[state.current_file] then
@@ -98,11 +98,23 @@ function M.jump_to_buffer(num)
 end
 
 function M.focus_buffers()
-  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
+  local is_open = state.winid and vim.api.nvim_win_is_valid(state.winid)
+  if not is_open then
     M.open()
+    vim.api.nvim_set_current_win(state.winid)
+    vim.api.nvim_win_set_cursor(state.winid, { 1, 0 })
+    return
   end
-  vim.api.nvim_set_current_win(state.winid)
-  vim.api.nvim_win_set_cursor(state.winid, { 1, 0 })
+  if vim.api.nvim_get_current_win() == state.winid then
+    -- Already focused: jump back to the editor.
+    local win = get_target_win()
+    if win ~= 0 then
+      vim.api.nvim_set_current_win(win)
+    end
+  else
+    -- Focus the sidebar, preserving the cursor position.
+    vim.api.nvim_set_current_win(state.winid)
+  end
 end
 
 function M.on_enter()

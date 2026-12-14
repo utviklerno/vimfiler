@@ -60,21 +60,21 @@ function M.invalidate()
   end
 end
 
---- Reveal the current buffer's file in the tree (called from BufEnter).
-function M.reveal_current()
-  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
-    return
-  end
+--- Called on BufEnter: track the active buffer and reveal it in the tree.
+function M.on_buf_enter()
   local bufnr = vim.api.nvim_get_current_buf()
   if bufnr == state.bufnr then
     return
   end
-  local path = vim.api.nvim_buf_get_name(bufnr)
-  if path == "" then
+  state.active_buf = bufnr
+  if not (state.winid and vim.api.nvim_win_is_valid(state.winid)) then
     return
   end
-  local root = tree.get_root(state)
-  tree.reveal(state, root, path)
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  if path ~= "" then
+    local root = tree.get_root(state)
+    tree.reveal(state, root, path)
+  end
   window.render()
 end
 
