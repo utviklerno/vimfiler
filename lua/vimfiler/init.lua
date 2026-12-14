@@ -70,6 +70,16 @@ function M.invalidate()
   end
 end
 
+--- Toggle showing hidden (dot) files.
+function M.toggle_hidden()
+  local cfg = config.get()
+  cfg.show_hidden = not cfg.show_hidden
+  tree.invalidate(state)
+  if state.winid and vim.api.nvim_win_is_valid(state.winid) then
+    window.render()
+  end
+end
+
 --- Called on BufEnter: track the active buffer and reveal it in the tree.
 function M.on_buf_enter()
   local bufnr = vim.api.nvim_get_current_buf()

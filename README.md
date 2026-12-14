@@ -47,6 +47,7 @@ vim.keymap.set("n", "-", function() require("vimfiler").toggle() end, { desc = "
 | `Up` / `Down` (or `j` / `k`) | Navigate |
 | `1`–`9` | Jump to buffer N (while the sidebar is focused) |
 | `R` | Re-scan the tree |
+| `H` | Toggle hidden (dot) files |
 | `q` | Close the sidebar |
 
 Global keymaps (set by `setup()`):
