@@ -16,8 +16,7 @@ M.active_buf = nil
 
 --- Cached scan results (invalidated on `:cd` / refresh).
 M.root = nil
-M.files = nil
-M.tree = nil
+M.visible = nil
 
 --- Per-line metadata and path -> line lookup for the current render.
 M.meta = {}

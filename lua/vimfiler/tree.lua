@@ -1,4 +1,4 @@
---- File-tree scanning and rendering.
+--- File-tree scanning and rendering (lazy: only lists directories on demand).
 local M = {}
 
 local config = require("vimfiler.config")
@@ -16,52 +16,26 @@ local function git_root()
   return vim.fn.resolve(out[1])
 end
 
-local function has_hidden_component(rel)
-  for part in rel:gmatch("[^/]+") do
-    if part:sub(1, 1) == "." then
-      return true
-    end
-  end
-  return false
-end
-
+--- List the immediate children of a directory (sorted, directories first).
 ---@param dir string
----@return { name: string, type: string }[]
+---@return { name: string, type: "dir" | "file" }[]
 local function list_dir_entries(dir)
   local entries = {}
   local it = vim.fs.dir(dir)
   if it then
     for name, type in it do
       if name ~= "." and name ~= ".." then
-        table.insert(entries, { name = name, type = type })
+        table.insert(entries, { name = name, type = type == "directory" and "dir" or "file" })
       end
     end
   end
+  table.sort(entries, function(a, b)
+    if a.type ~= b.type then
+      return a.type == "dir"
+    end
+    return a.name:lower() < b.name:lower()
+  end)
   return entries
-end
-
---- Recursive filesystem scan (fallback for non-git roots).
----@return string[] relative paths
-local function scan_files(root, show_hidden)
-  local files = {}
-  local function scan(dir, prefix)
-    local entries = list_dir_entries(dir)
-    table.sort(entries, function(a, b)
-      return a.name < b.name
-    end)
-    for _, e in ipairs(entries) do
-      if show_hidden or e.name:sub(1, 1) ~= "." then
-        local rel = prefix == "" and e.name or prefix .. "/" .. e.name
-        if e.type == "directory" then
-          scan(dir .. "/" .. e.name, rel)
-        else
-          table.insert(files, rel)
-        end
-      end
-    end
-  end
-  scan(root, "")
-  return files
 end
 
 --- List files via git (respects .gitignore automatically).
@@ -88,80 +62,21 @@ local function git_list_files(root)
   return files
 end
 
-local function list_files(root, cfg)
-  if cfg.root == "git" then
-    local files = git_list_files(root)
-    if files then
-      return files
-    end
-  end
-  return scan_files(root, cfg.show_hidden)
-end
-
----@param node table
----@param root string
----@param rel string
-local function insert_path(node, root, rel)
-  local parts = {}
-  for part in rel:gmatch("[^/]+") do
-    table.insert(parts, part)
-  end
-  local cur = node
-  for i, part in ipairs(parts) do
-    local child
-    for _, c in ipairs(cur.children) do
-      if c.name == part then
-        child = c
-        break
-      end
-    end
-    if not child then
-      child = {
-        type = i == #parts and "file" or "dir",
-        name = part,
-        path = cur.path .. "/" .. part,
-        children = {},
-      }
-      table.insert(cur.children, child)
-    end
-    cur = child
-  end
-end
-
-local function sort_children(node)
-  local dirs, files = {}, {}
-  for _, c in ipairs(node.children) do
-    if c.type == "dir" then
-      table.insert(dirs, c)
-    else
-      table.insert(files, c)
-    end
-  end
-  local cmp = function(a, b)
-    return a.name:lower() < b.name:lower()
-  end
-  table.sort(dirs, cmp)
-  table.sort(files, cmp)
-  node.children = {}
-  for _, d in ipairs(dirs) do
-    table.insert(node.children, d)
-    sort_children(d)
-  end
-  for _, f in ipairs(files) do
-    table.insert(node.children, f)
-  end
-end
-
----@return table root node
-local function build_tree(root, files, show_hidden)
-  local node = { type = "dir", name = root, path = root, children = {} }
+--- Build sets of visible files and directories from a flat file list.
+---@return { files: table<string, true>, dirs: table<string, true> }
+local function build_visible_sets(files)
+  local vfiles, vdirs = {}, {}
   for _, rel in ipairs(files) do
-    if show_hidden or not has_hidden_component(rel) then
-      insert_path(node, root, rel)
+    vfiles[rel] = true
+    local parts = {}
+    for p in rel:gmatch("[^/]+") do
+      table.insert(parts, p)
+    end
+    for i = 1, #parts - 1 do
+      vdirs[table.concat(parts, "/", 1, i)] = true
     end
   end
-  sort_children(node)
-  return node
+  return { files = vfiles, dirs = vdirs }
 end
 
 ---@param state vimfiler.State
@@ -182,11 +97,32 @@ function M.get_root(state)
   return root
 end
 
+--- Resolve the set of files/dirs that should be shown (gitignore-aware), or
+--- `false` when no filtering applies (non-git, or respect_gitignore = false).
+---@param state vimfiler.State
+---@return { files: table<string, true>, dirs: table<string, true> } | false
+function M.get_visible(state)
+  if state.visible ~= nil then
+    return state.visible
+  end
+  local cfg = config.get()
+  if cfg.root == "git" and cfg.respect_gitignore then
+    local root = M.get_root(state)
+    local files = git_list_files(root)
+    if files then
+      local v = build_visible_sets(files)
+      state.visible = v
+      return v
+    end
+  end
+  state.visible = false
+  return false
+end
+
 ---@param state vimfiler.State
 function M.invalidate(state)
   state.root = nil
-  state.files = nil
-  state.tree = nil
+  state.visible = nil
 end
 
 --- Change the tree root to its parent directory.
@@ -199,8 +135,7 @@ function M.go_up(state)
     return false
   end
   state.root = parent
-  state.files = nil
-  state.tree = nil
+  state.visible = nil
   state.expanded = {}
   return true
 end
@@ -210,23 +145,8 @@ end
 ---@param dir string absolute directory path
 function M.go_into(state, dir)
   state.root = dir
-  state.files = nil
-  state.tree = nil
+  state.visible = nil
   state.expanded = {}
-end
-
----@param state vimfiler.State
----@return table root node
-function M.get_tree(state)
-  if state.tree then
-    return state.tree
-  end
-  local root = M.get_root(state)
-  local cfg = config.get()
-  local files = list_files(root, cfg)
-  state.files = files
-  state.tree = build_tree(root, files, cfg.show_hidden)
-  return state.tree
 end
 
 --- Expand ancestor folders and mark `file` as the current file.
@@ -262,25 +182,37 @@ end
 ---@return string[], table, table<string, integer>
 function M.render_section(state)
   local cfg = config.get()
-  local node = M.get_tree(state)
+  local root = M.get_root(state)
+  local visible = M.get_visible(state)
   local lines, meta, path_to_line = {}, {}, {}
-  local function walk(n, depth)
-    for _, c in ipairs(n.children) do
-      local icon
-      if c.type == "dir" then
-        icon = state.expanded[c.path] and cfg.icons.folder_open or cfg.icons.folder_closed
-      else
-        icon = cfg.icons.file
-      end
-      table.insert(lines, string.rep("  ", depth) .. icon .. " " .. c.name)
-      meta[#lines] = { type = c.type, path = c.path }
-      path_to_line[c.path] = #lines
-      if c.type == "dir" and state.expanded[c.path] then
-        walk(c, depth + 1)
+
+  local function walk(dir, relprefix, depth)
+    for _, e in ipairs(list_dir_entries(dir)) do
+      if cfg.show_hidden or e.name:sub(1, 1) ~= "." then
+        local rel = relprefix == "" and e.name or relprefix .. "/" .. e.name
+        local abspath = root .. "/" .. rel
+        if e.type == "dir" then
+          if not visible or visible.dirs[rel] then
+            local icon = state.expanded[abspath] and cfg.icons.folder_open or cfg.icons.folder_closed
+            table.insert(lines, string.rep("  ", depth) .. icon .. " " .. e.name)
+            meta[#lines] = { type = "dir", path = abspath }
+            path_to_line[abspath] = #lines
+            if state.expanded[abspath] then
+              walk(abspath, rel, depth + 1)
+            end
+          end
+        else
+          if not visible or visible.files[rel] then
+            table.insert(lines, string.rep("  ", depth) .. cfg.icons.file .. " " .. e.name)
+            meta[#lines] = { type = "file", path = abspath }
+            path_to_line[abspath] = #lines
+          end
+        end
       end
     end
   end
-  walk(node, 0)
+
+  walk(root, "", 0)
   return lines, meta, path_to_line
 end
 
