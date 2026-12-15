@@ -48,7 +48,7 @@ Call |vimfiler.setup()| to override defaults:
     position = "left",      -- "left" | "right"
     root = "git",           -- "git" (project root) | "cwd"
     show_hidden = false,    -- show dotfiles
-    respect_gitignore = true,
+    respect_gitignore = false, -- show all files (ignore .gitignore)
     max_buffer_jumps = 9,   -- buffers 1..N get a number shortcut
     buffer_jump_prefix = "<leader>", -- global prefix for buffer jumps
     buffer_focus_key = "<leader>b",  -- focus the buffer list
