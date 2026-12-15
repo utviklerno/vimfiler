@@ -13,13 +13,16 @@ Built for Neovim's native `vim.pack.add` plugin system (0.11+).
   dimmed path on the second, with number shortcuts (`1`–`9`) to jump.
 - **Reveal on open** — when you open a file (e.g. from a dashboard), the tree
   expands to and highlights it.
-- Plain-text arrows, no font dependency.
+- **Nerd Font icons** — file-type icons (via `nvim-web-devicons`) and folder
+  icons. Requires a Nerd Font in your terminal.
 
 ## Setup
 
 ```lua
 vim.pack.add({
   { src = "https://github.com/utviklerno/vimfiler" },
+  -- Optional: enables file-type icons (recommended)
+  "https://github.com/nvim-tree/nvim-web-devicons",
 })
 
 -- Optional configuration (all values shown are the defaults)

@@ -15,6 +15,9 @@ CONTENTS						*vimfiler-contents*
 vimfiler is a small Neovim plugin that shows the current directory as a
 collapsible folder tree, with a flat list of open buffers above it.
 
+File-type icons come from |nvim-web-devicons| when it is installed; folder
+icons are built in. Both require a Nerd Font in your terminal.
+
 ==============================================================================
 2. USAGE							*vimfiler-usage*
 

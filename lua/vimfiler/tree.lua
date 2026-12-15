@@ -3,6 +3,14 @@ local M = {}
 
 local config = require("vimfiler.config")
 
+local devicons
+do
+  local ok, mod = pcall(require, "nvim-web-devicons")
+  if ok then
+    devicons = mod
+  end
+end
+
 ---@return string? git top-level, or nil if not inside a repo.
 local function git_root()
   local ok, out = pcall(vim.fn.systemlist, { "git", "rev-parse", "--show-toplevel" })
@@ -203,8 +211,24 @@ function M.render_section(state)
           end
         else
           if not visible or visible.files[rel] then
-            table.insert(lines, string.rep("  ", depth) .. cfg.icons.file .. " " .. e.name)
-            meta[#lines] = { type = "file", path = abspath }
+            local icon = cfg.icons.file
+            local icon_hl = nil
+            if devicons then
+              local dev_icon, dev_hl = devicons.get_icon(e.name, nil, { default = true })
+              if dev_icon and dev_icon ~= "" then
+                icon = dev_icon
+                icon_hl = dev_hl
+              end
+            end
+            local indent = string.rep("  ", depth)
+            table.insert(lines, indent .. icon .. " " .. e.name)
+            meta[#lines] = {
+              type = "file",
+              path = abspath,
+              icon_start = #indent,
+              icon_end = #indent + #icon,
+              icon_hl = icon_hl,
+            }
             path_to_line[abspath] = #lines
           end
         end
@@ -232,6 +256,8 @@ function M.apply_highlights(bufnr, ns, meta, active_buf)
       end
     elseif m.type == "dir" or m.type == "parent" then
       vim.api.nvim_buf_add_highlight(bufnr, ns, "Directory", i - 1, 0, -1)
+    elseif m.type == "file" and m.icon_hl then
+      vim.api.nvim_buf_add_highlight(bufnr, ns, m.icon_hl, i - 1, m.icon_start, m.icon_end)
     end
   end
 end

@@ -25,9 +25,9 @@ local defaults = {
   focus_sidebar_key = "<leader><Left>",
   focus_editor_key = "<leader><Right>",
   icons = {
-    folder_closed = "▸",
-    folder_open = "▹",
-    file = " ",
+    folder_closed = "\u{f07b}", -- nf-fa-folder
+    folder_open = "\u{f07c}", -- nf-fa-folder-open
+    file = "\u{f15b}", -- nf-fa-file (fallback when nvim-web-devicons is absent)
   },
 }
 
