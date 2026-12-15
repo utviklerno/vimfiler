@@ -27,7 +27,7 @@ require("vimfiler").setup({
   width = 30,
   position = "left",   -- "left" | "right"
   root = "git",        -- "git" | "cwd"
-  show_hidden = false,
+  show_hidden = true,
   respect_gitignore = false,
   max_buffer_jumps = 9,
   buffer_jump_prefix = "<leader>", -- global prefix for buffer jumps
